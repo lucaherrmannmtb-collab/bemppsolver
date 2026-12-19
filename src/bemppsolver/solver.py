@@ -32,6 +32,10 @@ from bemppsolver.defaults import EXAMPLE_CLEAN_MESH_PATH
 from pyopencl import CompilerWarning
 warnings.filterwarnings("ignore", category=CompilerWarning)
 
+# BEMPS_DEVICE=numba runs without an OpenCL runtime (e.g. when pocl crashes).
+DEVICE_INTERFACE = os.environ.get("BEMPS_DEVICE", "opencl").lower()
+if DEVICE_INTERFACE == "numba":
+    bempp_cl.api.DEFAULT_DEVICE_INTERFACE = "numba"
 bempp_cl.api.BOUNDARY_OPERATOR_DEVICE_TYPE = "cpu"
 bempp_cl.api.POTENTIAL_OPERATOR_DEVICE_TYPE = "cpu"
 bempp_cl.api.DEFAULT_PRECISION = "single"
@@ -573,10 +577,10 @@ class HornBEMSolver:
 
     def _evaluate_field(self, points, k, dirichlet_fun, neumann_fun, omega):
         slp_pot = bempp_cl.api.operators.potential.helmholtz.single_layer(
-            self.dp0_space, points, k, device_interface="opencl"
+            self.dp0_space, points, k, device_interface=DEVICE_INTERFACE
         )
         dlp_pot = bempp_cl.api.operators.potential.helmholtz.double_layer(
-            self.p1_space, points, k, device_interface="opencl"
+            self.p1_space, points, k, device_interface=DEVICE_INTERFACE
         )
 
         p_field = (dlp_pot * dirichlet_fun - slp_pot * neumann_fun).ravel()
